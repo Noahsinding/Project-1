@@ -5,6 +5,7 @@ import { json, requireViewer } from "@/lib/viewer";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+
 function parseThread(thread: string): { kind: "direct" | "group"; botId: string } | null {
   if (thread === "group") return { kind: "group", botId: "" };
   if (BOT_IDS.has(thread)) return { kind: "direct", botId: thread };

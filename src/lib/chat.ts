@@ -159,7 +159,12 @@ export async function sendToThread(options: {
   const userMessage = await insertMessage(threadId, "user", null, options.body);
   const history = await listMessages(threadId);
   if (!modelReady()) {
-    return { messages: [userMessage], modelReady: false, replyError: null };
+    return {
+      messages: [userMessage],
+      modelReady: false,
+      replyError:
+        "The bots cannot reply because this app cannot see a model API key. Publish Bot Pond so the saved key is available, then send again.",
+    };
   }
 
   const speakers =
@@ -168,17 +173,36 @@ export async function sendToThread(options: {
       : [botById(options.botId)].filter((bot): bot is Bot => Boolean(bot));
   const replies: StoredMessage[] = [];
   let replyError: string | null = null;
-  const rolling = [...history];
 
-  for (const bot of speakers) {
-    try {
-      const text = await replyAs(bot, rolling, options.kind === "group");
-      const saved = await insertMessage(threadId, "bot", bot.id, text);
-      replies.push(saved);
-      rolling.push(saved);
-    } catch {
+  if (options.kind === "group") {
+    const settled = await Promise.all(
+      speakers.map(async (bot) => {
+        try {
+          const text = await replyAs(bot, history, true);
+          return { bot, text };
+        } catch {
+          return { bot, text: null };
+        }
+      }),
+    );
+    for (const item of settled) {
+      if (!item.text) {
+        replyError = "Some replies did not come through. Your message is saved.";
+        continue;
+      }
+      replies.push(await insertMessage(threadId, "bot", item.bot.id, item.text));
+    }
+    if (replies.length === 0) {
       replyError = "A reply did not come through. Your message is saved. Try again in a moment.";
-      break;
+    }
+  } else {
+    for (const bot of speakers) {
+      try {
+        const text = await replyAs(bot, history, false);
+        replies.push(await insertMessage(threadId, "bot", bot.id, text));
+      } catch {
+        replyError = "A reply did not come through. Your message is saved. Try again in a moment.";
+      }
     }
   }
 

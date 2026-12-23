@@ -264,7 +264,7 @@ export function BotPond() {
 
       {modelReady === false && (
         <p className="key-note" role="status">
-          Replies need a model API key. Your chats still save. Add an xAI or OpenAI key in App Secrets, then send again.
+          The bots cannot reply in this preview. The saved API key is not available here. Publish Bot Pond, then send again.
         </p>
       )}
       {loadError && <p className="key-note">{loadError}</p>}
